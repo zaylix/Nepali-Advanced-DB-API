@@ -6,7 +6,7 @@ from threading import Thread
 app = Flask(__name__)
 
 # Configuration
-DB_FILE = "data.json"
+DB_PARTS = ["data_part1.json", "data_part2.json"]
 API_KEY = "diwazz"
 
 # Global variable to store the indexed database
@@ -23,24 +23,26 @@ def validate_nepali_number(number: str):
 def load_and_index_db():
     global indexed_db, is_loading
     is_loading = True
-    print("Starting to index local database...")
+    print("Starting to index multi-part database...")
     try:
-        if os.path.exists(DB_FILE):
-            with open(DB_FILE, "r") as f:
-                data = json.load(f)
-            
-            new_index = {}
-            for entry in data:
-                mobile = entry.get("mobile")
-                if mobile:
-                    if mobile not in new_index:
-                        new_index[mobile] = []
-                    new_index[mobile].append(entry)
-            
-            indexed_db = new_index
-            print(f"Database indexed successfully. Total unique numbers: {len(indexed_db)}")
-        else:
-            print(f"Database file {DB_FILE} not found.")
+        new_index = {}
+        for part in DB_PARTS:
+            if os.path.exists(part):
+                print(f"Loading {part}...")
+                with open(part, "r") as f:
+                    data = json.load(f)
+                
+                for entry in data:
+                    mobile = entry.get("mobile")
+                    if mobile:
+                        if mobile not in new_index:
+                            new_index[mobile] = []
+                        new_index[mobile].append(entry)
+            else:
+                print(f"Database part {part} not found.")
+        
+        indexed_db = new_index
+        print(f"Database indexed successfully. Total unique numbers: {len(indexed_db)}")
     except Exception as e:
         print(f"Error during indexing: {e}")
     finally:
